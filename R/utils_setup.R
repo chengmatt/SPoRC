@@ -2110,10 +2110,10 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   # dynamic structural equation model. NULL means no dsem
   if(!has("dsem_model")) set("dsem_model", NULL)
   if(!has("dsem_declared")) set("dsem_declared", character(0))
-  if(!has("dsem_x_known")) set("dsem_x_known", NULL) # a dsem list from before the recruitment correction
-  if(!has("dsem_link_sd_arrow")) set("dsem_link_sd_arrow", NULL) # or from before sigmaR was read off the arrows
-  if(!has("dsem_link_settles")) set("dsem_link_settles", NULL) # saved lists predate it, and every series settled then
-  if(!has("dsem_cov_link")) set("dsem_cov_link", NULL) # or from before links and the fixed-sd normal, use each family's default link
+  if(!has("dsem_x_known")) set("dsem_x_known", NULL) # not in older data lists
+  if(!has("dsem_link_sd_arrow")) set("dsem_link_sd_arrow", NULL) # not in older data lists
+  if(!has("dsem_link_settles")) set("dsem_link_settles", NULL) # not in older data lists
+  if(!has("dsem_cov_link")) set("dsem_cov_link", NULL) # not in older data lists, uses default links
   if(!has("dsem_cov_fixed_sd")) set("dsem_cov_fixed_sd", NULL)
 
   # Numbers at age penalty mirror. NULL penalizes every cell, which is what it did before it existed

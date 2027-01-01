@@ -1,10 +1,8 @@
 # Stage 1 of 3: model setup
 #
-# Links any SPoRC deviation process to covariate time series using dsem arrow lag notation. Holds the
-# arrow reader, the table of processes that can be linked, and the setup function itself.
+# Links SPoRC deviation processes and covariates using dsem arrow notation (arrow reader, process table, setup function)
 #
-# The arrow notation, covariate families and density follow the dsem package by James Thorson
-# (Thorson et al. 2024), https://github.com/James-Thorson-NOAA/dsem.
+# Follows the dsem package (Thorson et al. 2024), https://github.com/James-Thorson-NOAA/dsem
 
 #' Turn TMB's atomic sparse log determinant on or off
 #'
@@ -31,7 +29,7 @@ set_dsem_logdet_atomic <- function(value) {
   settings <- eapply(settings_env, as.integer)
   previous <- settings$tmbad.atomic_sparse_log_determinant
 
-  settings$tmbad.atomic_sparse_log_determinant <- as.integer(value) # the other settings are integers already
+  settings$tmbad.atomic_sparse_log_determinant <- as.integer(value) # change setting
   .Call(config_symbol, list2env(settings, new.env()), 2L) # 2 writes them back
 
   return(invisible(previous))
@@ -52,7 +50,7 @@ set_dsem_logdet_atomic <- function(value) {
 dev_map_levels <- function(input_list,
                            par_name) {
 
-  if(is.null(input_list$map[[par_name]])) return(seq_along(input_list$par[[par_name]])) # no map, so every cell is estimated
+  if(is.null(input_list$map[[par_name]])) return(seq_along(input_list$par[[par_name]])) # all estimated if no map
   return(as.integer(input_list$map[[par_name]]))
 
 } # end function
@@ -79,14 +77,14 @@ peel_series_order <- function(n_series,
   series_order <- integer(0)
 
   repeat {
-    live <- edge_from %in% left & edge_to %in% left # an edge out of a placed series no longer blocks
-    ready <- setdiff(left, edge_to[live]) # nothing left pointing at them
+    live <- edge_from %in% left & edge_to %in% left # dependencies left among these series
+    ready <- setdiff(left, edge_to[live]) # series with nothing pointing at them
     if(length(ready) == 0 || length(left) == 0) break
     series_order <- c(series_order, ready)
     left <- setdiff(left, ready)
   } # end repeat
 
-  if(length(left) > 0) return(list(order = NULL, stuck = left)) # a loop, so no order exists
+  if(length(left) > 0) return(list(order = NULL, stuck = left)) # no order if there is a loop
 
   return(list(order = series_order, stuck = integer(0)))
 
@@ -285,11 +283,11 @@ read_dsem_arrows <- function(dsem_arrows,
   moderated <- arrows$mod_idx > 0
 
   # ordering to make sure things happen in a coherent order... (e.g., env before recruitment, moderating var, then recruitment)
-  path_peel <- peel_series_order(length(variables), arrows$from_idx[same_yr], arrows$to_idx[same_yr]) # same-year paths on their own
+  path_peel <- peel_series_order(length(variables), arrows$from_idx[same_yr], arrows$to_idx[same_yr]) # same-year paths only
   full_peel <- peel_series_order(length(variables),
                                  c(arrows$from_idx[same_yr], arrows$mod_idx[moderated]),
                                  c(arrows$to_idx[same_yr], arrows$to_idx[moderated])) # and the moderating edges
-  series_order <- full_peel$order # NULL under a same-year loop, which dgmrf handles but the draw cannot
+  series_order <- full_peel$order # NULL if there is a same-year loop (can't be simulated in order)
 
   # refuse a moderating series that reads a value the arrow it moderates sets in the same year
   if(is.null(series_order) && !is.null(path_peel$order)) {
@@ -320,7 +318,7 @@ read_dsem_arrows <- function(dsem_arrows,
 
   if(any(project_k)) {
 
-    # a series with no process error has nothing to covary, so a covariance arrow onto one is refused
+    # can't have a covariance if there is no process error
     cov_on_project <- arrows$type == "cov" & (project_k[arrows$from_idx] | project_k[arrows$to_idx])
 
     if(any(cov_on_project)) {
@@ -335,7 +333,7 @@ read_dsem_arrows <- function(dsem_arrows,
            paste(variables[no_path_in], collapse = ", "), ".")
     }
 
-    # a series with no process error cannot also set the coefficient on an arrow
+    # can't moderate an arrow if there is no process error
     mod_project <- unique(arrows$mod_idx[arrows$mod_idx > 0])
     mod_project <- mod_project[project_k[mod_project]]
 
@@ -347,7 +345,7 @@ read_dsem_arrows <- function(dsem_arrows,
 
   } # end if any series is solved out
 
-  # the marginal and diagonal forms make each sd line a whole series' sd, which needs one number
+  # checks for when sd lines are marginal sds
   if(variance != "conditional") {
 
     if(any(project_k)) {
@@ -380,14 +378,18 @@ read_dsem_arrows <- function(dsem_arrows,
 #' Helper function that places each arrow in \eqn{I - B} and \eqn{\Gamma}. Cells of the year
 #' by series grid are numbered series by series, with years within a series, and a path from
 #' series \code{j} to series \code{k} at lag \code{L} fills row \code{(t, k)} and column
-#' \code{(t - L, j)} of \eqn{B} for every year \code{t > L}.
+#' \code{(t - L, j)} of \eqn{B} for every year \code{t > L}. Cells before a series starts
+#' sit at their mean, with no path through them and no density of their own.
 #'
 #' @param dsem_model Output of \code{\link{read_dsem_arrows}}.
 #' @param n_grid_yrs Number of years in the grid.
+#' @param start_row First grid row of each series (default = \code{NULL}, the first year for
+#'   every series).
 #'
 #' @return A list with:
 #'   \describe{
 #'     \item{\code{n_cells}, \code{n_grid_yrs}}{Grid size}
+#'     \item{\code{start_row}}{First grid row of each series}
 #'     \item{\code{IminusB}, \code{Gamma}}{For each matrix, a numbered sparse template
 #'       (\code{m}), the entry filling each stored value (\code{slot_entry}), the arrow
 #'       behind each entry (\code{entry_arrow}, \code{0} for the diagonal of \eqn{I - B}),
@@ -399,7 +401,7 @@ read_dsem_arrows <- function(dsem_arrows,
 #'       comes from is set before what it points to}
 #'     \item{\code{project_k}, \code{obs_idx}, \code{unobs_idx}}{Cells of the series with an
 #'       sd of zero, and the split of cells into those that keep their innovation and those
-#'       that are solved}
+#'       that are solved. Cells before a series starts are in neither}
 #'     \item{\code{solve_uu_identity}, \code{solve_has_ou}}{Whether no path runs between two
 #'       solved cells, and whether any path runs from a solved cell into one that keeps its
 #'       innovation, read by \code{\link{get_dsem_solve_mat}} and
@@ -409,11 +411,16 @@ read_dsem_arrows <- function(dsem_arrows,
 #'
 #' @keywords internal
 get_dsem_cells <- function(dsem_model,
-                           n_grid_yrs) {
+                           n_grid_yrs,
+                           start_row = NULL) {
 
   # get dsem stuff
   arrows <- dsem_model$arrows
   n_cells <- n_grid_yrs * length(dsem_model$variables)
+
+  # figure out cells before a series starts (e.g., NAA starts in year 2), which have no density
+  if(is.null(start_row)) start_row <- rep(1, length(dsem_model$variables))
+  early_cell <- rep(seq_len(n_grid_yrs), times = length(start_row)) < rep(start_row, each = n_grid_yrs)
 
   # I - B starts from its diagonal of ones, entries of Gamma are all arrows
   path_row <- path_col <- path_arrow <- integer(0)
@@ -422,7 +429,7 @@ get_dsem_cells <- function(dsem_model,
   # set up path matrices
   for(i in seq_len(nrow(arrows))) {
 
-    if(abs(arrows$lag[i]) >= n_grid_yrs) next # the lag reaches past the grid, so the arrow lands nowhere
+    if(abs(arrows$lag[i]) >= n_grid_yrs) next # lag is longer than the time-series
 
     # figure out where to put path coefficients
     to_yrs <- if(arrows$lag[i] >= 0) (arrows$lag[i] + 1):n_grid_yrs else 1:(n_grid_yrs + arrows$lag[i]) # to years
@@ -430,9 +437,10 @@ get_dsem_cells <- function(dsem_model,
     cols <- (arrows$from_idx[i] - 1) * n_grid_yrs + to_yrs - arrows$lag[i] # from cells
 
     if(arrows$type[i] == "path") {
-      path_row <- c(path_row, rows)
-      path_col <- c(path_col, cols)
-      path_arrow <- c(path_arrow, rep(i, length(rows)))
+      keep <- !early_cell[rows] & !early_cell[cols] # no paths for cells before a series starts
+      path_row <- c(path_row, rows[keep])
+      path_col <- c(path_col, cols[keep])
+      path_arrow <- c(path_arrow, rep(i, sum(keep)))
     } else { # not a path coefficient
       gamma_row <- c(gamma_row, rows)
       gamma_col <- c(gamma_col, cols)
@@ -468,24 +476,22 @@ get_dsem_cells <- function(dsem_model,
   det_is_one <- length(left) == 0 # det(I-B) = 1 implies there is an ordering that allows 1 cell at a time
   has_lead <- any(arrows$lag < 0)
   has_cov <- any(arrows$type == "cov")
-  IminusB_entry_yr <- (IminusB_entry_row - 1) %% n_grid_yrs + 1 # year of each cell, which a moderated arrow needs
+  IminusB_entry_yr <- (IminusB_entry_row - 1) %% n_grid_yrs + 1 # year of each cell (for moderated arrows)
   gamma_entry_yr <- (gamma_row - 1) %% n_grid_yrs + 1
 
-  # the density covers the series that keep their process error, which is all of them when none
-  # is solved out
+  # figure out which cells have process error and go into the density
   project_cell <- rep(dsem_model$project_k, each = n_grid_yrs)
   unobs_idx <- which(project_cell)
-  obs_idx <- which(!project_cell)
+  obs_idx <- which(!project_cell & !early_cell)
 
-  # a fixed time-series can often be costly since solving a dense amtrix ... figure out which parts are fixed and solve another way
+  # solving for a fixed time-series can be costly ... figure out which parts are fixed and solve another way
   solve_uu_identity <- !any(path_row %in% unobs_idx & path_col %in% unobs_idx)
   solve_has_ou <- any(path_row %in% obs_idx & path_col %in% unobs_idx)
 
-  # a moderated arrow puts a random effect in the precision, and TMB's atomic sparse log determinant
-  # has no second derivative
+  # moderated arrows put a random effect in the precision, which TMB's atomic log determinant can't differentiate twice
   needs_dense_logdet <- any(arrows$mod_idx > 0)
 
-  # where each matrix's entries sit, for the objective to fill in
+  # indexing for the objective to fill matrices in
   IminusB <- list(m = IminusB_m,
                   slot_entry = as.integer(IminusB_m@x),
                   entry_arrow = c(rep(0, n_cells), path_arrow), # 0 marks the diagonal of I - B
@@ -502,6 +508,7 @@ get_dsem_cells <- function(dsem_model,
 
   return(list(n_cells = n_cells,
               n_grid_yrs = n_grid_yrs,
+              start_row = start_row,
               IminusB = IminusB,
               Gamma = Gamma,
               has_cov = has_cov,
@@ -623,9 +630,9 @@ get_dsem_link <- function(input_list,
                           arrow_text,
                           n_grid_yrs) {
 
-  arrow_text <- paste(arrow_text, collapse = " ") # one string, whether the lines came joined or one per element
+  arrow_text <- paste(arrow_text, collapse = " ") # collapse into one string
   process_table <- dsem_process_table()
-  labels <- rep("", length(process_table)) # name of every process that can be linked
+  labels <- rep("", length(process_table)) # process names
   for(i in seq_along(process_table)) {
     labels[i] <- process_table[[i]]$label
   } # end i loop
@@ -645,7 +652,7 @@ get_dsem_link <- function(input_list,
   for(entry in process_table) {
 
     if(!entry$label %in% dsem_processes) next
-    if(is.null(input_list$par[[entry$par]])) next # this model does not hold that process
+    if(is.null(input_list$par[[entry$par]])) next # process isn't in this model
 
     dims <- dim(input_list$par[[entry$par]])
 
@@ -655,14 +662,13 @@ get_dsem_link <- function(input_list,
            "). Update dsem_process_table.")
     }
 
-    if(any(dims == 0)) next # an empty dim, so this model does not use the process (dusky's move_devs has no destination)
+    if(any(dims == 0)) next # process isn't used if a dim is empty (e.g., movement with one region)
 
     yr_dim <- match("Yr", entry$dim_names)
-    idx_dims <- setdiff(seq_along(dims), yr_dim) # every dim the series name is kept at
-    stride <- cumprod(c(1, dims[-length(dims)])) # step in the flattened array per dim
+    idx_dims <- setdiff(seq_along(dims), yr_dim) # dims other than year
+    stride <- cumprod(c(1, dims[-length(dims)])) # for indexing into the flattened array
 
-    # the numbers at age state covers only the chosen years, seasons and ages, so a series can be
-    # linked nowhere else
+    # NAA state only covers the years, seasons, and ages specified
     level <- vector("list", length(dims))
     for(i in seq_along(dims)) {
       level[[i]] <- seq_len(dims[i])
@@ -673,10 +679,10 @@ get_dsem_link <- function(input_list,
       live_yrs <- input_list$data$naa_re_yrs
       level[[match("Seas", entry$dim_names)]] <- input_list$data$naa_re_seas
       level[[match("Age", entry$dim_names)]] <- input_list$data$naa_re_ages
-      if(length(live_yrs) == 0) next # the state is off, so nothing to link
+      if(length(live_yrs) == 0) next # NAA state is turned off
     }
 
-    # one series per combination of the dims that are not years, and one series when there are none
+    # get all combinations of dims other than years (one series each)
     combos <- if(length(idx_dims) == 0) matrix(integer(0), nrow = 1) else as.matrix(expand.grid(level[idx_dims]))
 
     for(k in seq_len(nrow(combos))) {
@@ -684,15 +690,15 @@ get_dsem_link <- function(input_list,
       idx <- integer(length(dims))
       idx[idx_dims] <- combos[k,]
 
-      # a process with a single series is named by its label alone, as recruitment is
+      # use the label as the name if there is only one series (e.g., rec)
       if(all(dims[idx_dims] == 1)) {
         name <- entry$label
       } else {
         name <- paste0(entry$label, "_", paste(entry$dim_names[idx_dims], combos[k,], sep = "_", collapse = "_"))
       }
 
-      # rows past the array's own years stay latent, and the dsem forecasts them
-      grid_row <- live_yrs[live_yrs <= n_grid_yrs] # the state's own years, which need not start at one
+      # figure out where each year sits in the array (years past the array are forecast by the dsem)
+      grid_row <- live_yrs[live_yrs <= n_grid_yrs] # years for this series
       cell <- integer(length(grid_row))
 
       for(y in seq_along(grid_row)) {
@@ -706,7 +712,7 @@ get_dsem_link <- function(input_list,
       offered_cell[[length(offered)]] <- cell
       offered_idx[[length(offered)]] <- idx
 
-      if(!grepl(paste0("(^|[^A-Za-z0-9_.])", name, "([^A-Za-z0-9_.]|$)"), arrow_text)) next # no arrow names it
+      if(!grepl(paste0("(^|[^A-Za-z0-9_.])", name, "([^A-Za-z0-9_.]|$)"), arrow_text)) next # not in the arrows
 
       link_name <- c(link_name, name)
       link_par <- c(link_par, entry$par)
@@ -714,7 +720,7 @@ get_dsem_link <- function(input_list,
       link_sigma <- c(link_sigma, entry$sigma_par)
       link_reads_map <- c(link_reads_map, entry$penalty_reads_map)
       link_yr_dim <- c(link_yr_dim, yr_dim)
-      idx[yr_dim] <- 0 # a placeholder, written per year wherever the cells are built
+      idx[yr_dim] <- 0 # filled in by year later
       link_idx[[length(link_idx) + 1]] <- idx
       link_why <- c(link_why, entry$why_not)
       link_row[[length(link_row) + 1]] <- grid_row
@@ -767,29 +773,28 @@ peel_dsem_years <- function(data,
   old_rows <- data$dsem_n_grid_yrs
   n_var <- length(data$dsem_var_names)
 
-  # a retro peel drops the same years from each of these
+  # peel years from data and parameters
   data$dsem_n_grid_yrs <- n_grid_yrs
-  data$dsem_cells <- get_dsem_cells(data$dsem_model, n_grid_yrs) # where each arrow lands on the shorter grid
+  data$dsem_cells <- get_dsem_cells(data$dsem_model, n_grid_yrs, data$dsem_cells$start_row) # redo arrow indexing with fewer years
   data$dsem_cov_obs <- data$dsem_cov_obs[keep_rows,,drop = FALSE]
   if(!is.null(data$dsem_cov_fixed_sd)) data$dsem_cov_fixed_sd <- data$dsem_cov_fixed_sd[keep_rows,,drop = FALSE]
   if(!is.null(data$dsem_x_known)) data$dsem_x_known <- data$dsem_x_known[keep_rows,,drop = FALSE]
   parameters$dsem_x <- parameters$dsem_x[keep_rows,,drop = FALSE]
 
-  # the map arrives flattened, so reshape it before dropping the peeled years
+  # map is flattened, so reshape before peeling
   if(!is.null(mapping$dsem_x)) {
     mapping$dsem_x <- factor(matrix(as.integer(mapping$dsem_x), old_rows, n_var)[keep_rows,,drop = FALSE])
   }
 
-  # a peel moves where a linked cell sits unless years are the last dim. recruitment's are, growth's
-  # are not, so rebuild the positions rather than trimming them
+  # rebuild where linked cells sit, since these move if years are not the last dim
   for(s in seq_along(data$dsem_link_par)) {
 
     dims <- dim(parameters[[data$dsem_link_par[s]]])
-    stride <- cumprod(c(1, dims[-length(dims)])) # step in the flattened array per dim
+    stride <- cumprod(c(1, dims[-length(dims)])) # for indexing into the flattened array
     yr_dim <- data$dsem_link_yr_dim[s]
     idx <- data$dsem_link_idx[[s]]
 
-    grid_row <- data$dsem_link_row[[s]][data$dsem_link_row[[s]] <= n_grid_yrs] # the rows that series had
+    grid_row <- data$dsem_link_row[[s]][data$dsem_link_row[[s]] <= n_grid_yrs] # years left after peeling
     cell <- integer(length(grid_row))
 
     for(y in seq_along(grid_row)) {
@@ -823,7 +828,7 @@ apply_dsem_link_switch <- function(data) {
 
   for(s in seq_along(data$dsem_link_par)) {
     mirror <- paste0("map_", data$dsem_link_par[s])
-    if(is.null(data[[mirror]])) next # no mirror, so no penalty to take these cells out of
+    if(is.null(data[[mirror]])) next # no penalty to turn off
     data[[mirror]][data$dsem_link_cell[[s]]] <- NA
   } # end s loop
 
@@ -882,7 +887,7 @@ has_dsem_walk <- function(dsem_model,
   arrows <- dsem_model$arrows
   is_path <- arrows$type == "path"
 
-  # the series with a path into this one, directly or through another
+  # get series with a path into this one (directly or through another series)
   for(i in seq_len(max(arrows$to_idx))) {
     series <- union(series, arrows$from_idx[is_path & arrows$to_idx %in% series])
   } # end i loop
@@ -914,7 +919,7 @@ get_dsem_link_sd_arrow <- function(dsem_model,
 
   for(s in seq_along(link_col)) {
     i <- which(arrows$type == "sd" & arrows$to_idx == link_col[s] & arrows$lag == 0 & arrows$mod_idx == 0)
-    if(length(i) == 1) sd_arrow[s] <- i # none when the sd is moderated, which cannot stand in for sigmaR
+    if(length(i) == 1) sd_arrow[s] <- i # stays 0 if sd is moderated
   } # end s loop
 
   return(sd_arrow)
@@ -942,7 +947,7 @@ dsem_declared_by <- function() {
 
 } # end function
 
-# covariate family and link codes read by the objective
+# covariate family and link codes
 dsem_family_codes <- c(fixed = 0, normal = 1, gaussian = 1, bernoulli = 2, binomial = 2, poisson = 3,
                        gamma = 4, gaussian_fixed_sd = 5, lognormal = 6, tweedie = 7)
 dsem_link_codes <- c(identity = 0, log = 1, logit = 2, cloglog = 3)
@@ -1020,9 +1025,9 @@ dsem_cov_link_mean <- function(y,
   if(length(y) == 0) return(0)
 
   mean_obs <- mean(y)
-  inside <- min(max(mean_obs, 0.02), 0.98) # a logit or cloglog link needs a mean strictly inside 0 and 1
+  inside <- min(max(mean_obs, 0.02), 0.98) # keep between 0 and 1 for logit and cloglog
 
-  # a lognormal covariate is modeled on the log scale, so start at the mean of the logs
+  # lognormal starts at the mean of the logs
   if(family == 6 && link == 1) {
     start <- mean(log(y))
   } else {
@@ -1222,15 +1227,15 @@ Setup_Mod_DSEM <- function(input_list,
   n_grid_yrs <- length(years) + input_list$data$n_proj_yrs_devs # model years plus any projected deviation years
   grid_years <- years[1] + 0:(n_grid_yrs - 1) # calendar year of each grid row
 
-  declared <- if(is.null(input_list$data$dsem_declared)) character(0) else input_list$data$dsem_declared # processes whose module said "dsem"
+  declared <- if(is.null(input_list$data$dsem_declared)) character(0) else input_list$data$dsem_declared # processes set up as "dsem"
   if(is.null(dsem_processes)) dsem_processes <- if(length(declared) > 0) declared else "rec"
 
-  cov_names <- if(is.null(dsem_data)) character(0) else setdiff(names(dsem_data), "year") # none is allowed, which leaves arrows among deviation series alone
+  cov_names <- if(is.null(dsem_data)) character(0) else setdiff(names(dsem_data), "year") # can have no covariates
   n_cov <- length(cov_names)
 
   if(is.null(dsem_family)) dsem_family <- stats::setNames(rep("fixed", n_cov), cov_names)
-  family_code <- unname(dsem_family_codes[dsem_family[cov_names]]) # the dsem package's own codes
-  # and its links
+  family_code <- unname(dsem_family_codes[dsem_family[cov_names]]) # get family codes
+  # get link codes
   if(is.null(dsem_link)) {
     link_code <- dsem_default_link(family_code)
   } else {
@@ -1281,7 +1286,7 @@ Setup_Mod_DSEM <- function(input_list,
          "and one column of known sds per such covariate.")
   }
 
-  # only gaussian_fixed_sd reads these, so a covariate on any other family would take none of it
+  # fixed sds are only used for gaussian_fixed_sd
   if(!is.null(dsem_fixed_sd) && !any(family_code == 5)) {
     stop("dsem_fixed_sd is only read under dsem_family = 'gaussian_fixed_sd', and no covariate is on ",
          "it. The families given are ", paste(paste0(cov_names, " = '", names(dsem_family_codes)[
@@ -1294,16 +1299,16 @@ Setup_Mod_DSEM <- function(input_list,
          paste(setdiff(cov_names[family_code == 5], names(dsem_fixed_sd)), collapse = ", "), ".")
   }
 
-  # which deviation series the arrows name, and where each one's cells sit
+  # figure out which deviation series are in the arrows, and where they sit
   arrow_text <- paste(sub("#.*$", "", strsplit(dsem_arrows, "\n")[[1]]), collapse = " ")
   link <- get_dsem_link(input_list, dsem_processes, arrow_text, n_grid_yrs)
 
   if(length(link$name) == 0) {
 
-    # nothing on offer means the processes named have no deviations yet, so say which call makes them
+    # no deviations available for these processes, so say which setup function to use
     if(length(link$offered) == 0) {
 
-      # label and parameter array of every process
+      # get label and parameter name of each process
       process_table <- dsem_process_table()
       process_labels <- rep("", length(process_table))
       process_pars <- rep("", length(process_table))
@@ -1312,7 +1317,7 @@ Setup_Mod_DSEM <- function(input_list,
         process_pars[i] <- process_table[[i]]$par
       } # end i loop
 
-      # setup call that declares the deviations of each process named
+      # get setup function for each process
       named_pars <- process_pars[match(dsem_processes, process_labels)]
       declared_by <- dsem_declared_by()[named_pars]
       stop("None of dsem_processes = c('", paste(dsem_processes, collapse = "', '"), "') has any ",
@@ -1331,22 +1336,21 @@ Setup_Mod_DSEM <- function(input_list,
          paste(intersect(cov_names, link$offered), collapse = ", "), ". Rename the covariate.")
   }
 
-  # a linked deviation would be penalized twice, by the dsem and by its own penalty, so that penalty
-  # has to be switched off for it
-  no_mirror <- unique(link$par[!paste0("map_", link$par) %in% names(input_list$data)])
+  # check that the original penalty can be turned off, otherwise deviations are penalized twice
+  no_map_data <- unique(link$par[!paste0("map_", link$par) %in% names(input_list$data)])
 
-  if(length(no_mirror) > 0) {
+  if(length(no_map_data) > 0) {
     stop("These arrays have no map mirror in the data list, so their own penalty cannot be switched ",
          "off and a linked deviation would be penalized twice, once there and once by the dsem: ",
-         paste(no_mirror, collapse = ", "), ".")
+         paste(no_map_data, collapse = ", "), ".")
   }
 
-  deaf <- which(!link$penalty_reads_map)
+  no_map_pen <- which(!link$penalty_reads_map)
 
-  if(length(deaf) > 0) {
-    stop("The penalty on ", paste(unique(link$par[deaf]), collapse = ", "), " does not read its map ",
+  if(length(no_map_pen) > 0) {
+    stop("The penalty on ", paste(unique(link$par[no_map_pen]), collapse = ", "), " does not read its map ",
          "mirror, so a linked deviation would be penalized twice, once there and once by the dsem. ",
-         unique(link$why_not[deaf])[1], ".")
+         unique(link$why_not[no_map_pen])[1], ".")
   }
 
   if("move_devs" %in% link$par && isTRUE(input_list$data$use_fixed_movement == 1)) {
@@ -1354,7 +1358,7 @@ Setup_Mod_DSEM <- function(input_list,
          "never reads move_devs and the dsem would describe deviations that change nothing.")
   }
 
-  # a correlated surface is penalized whole, so one of its series cannot leave for the dsem on its own
+  # can't link a single movement series if movement deviations are correlated
   if("move_devs" %in% link$par && isTRUE(input_list$data$move_dsem == 0) &&
      any(c(input_list$data$move_year_re, input_list$data$move_age_re, input_list$data$move_pop_re, input_list$data$move_seas_re, input_list$data$move_sex_re) == 2)) {
     stop("A movement series is linked, but the movement deviations are correlated ('ar1' or 'us') over some dim, and a ",
@@ -1362,8 +1366,7 @@ Setup_Mod_DSEM <- function(input_list,
          "the arrows, or 'iid' and 'none' forms, whose cells leave the penalty one at a time.")
   }
 
-  # under CTMC movement the deviations already move preference from year to year, so a covariate on
-  # preference would move it again and the two could not be told apart
+  # deviations and year-varying preference covariates are confounded under CTMC movement
   if("move_devs" %in% link$par) {
 
     yr_pref <- get_yr_varying_pref_terms(input_list)
@@ -1379,15 +1382,14 @@ Setup_Mod_DSEM <- function(input_list,
 
   } # end if a movement series is linked
 
-  # a process set to dsem gives up its own penalty, so every estimated series of it must appear in
-  # the arrows or those deviations would have no density
-  for(lab in intersect(declared, dsem_processes)) {
+  # if a process is declared as dsem, all estimated series need an arrow (otherwise no density)
+  for(process_name in intersect(declared, dsem_processes)) {
 
     required <- character(0)
 
-    for(i in which(link$offered_label == lab)) {
-      # growth is set to dsem one parameter at a time, so only those parameters need an arrow
-      if(lab == "growth" && !isTRUE(input_list$data$growth_tv_dsem[link$offered_idx[[i]][4]] == 1)) next
+    for(i in which(link$offered_label == process_name)) {
+      # only growth parameters set to dsem need an arrow
+      if(process_name == "growth" && !isTRUE(input_list$data$growth_tv_dsem[link$offered_idx[[i]][4]] == 1)) next
       map_levels <- dev_map_levels(input_list, link$offered_par[i])
       if(any(!is.na(map_levels[link$offered_cell[[i]]]))) required <- c(required, link$offered[i])
     } # end i loop
@@ -1395,16 +1397,15 @@ Setup_Mod_DSEM <- function(input_list,
     left_out <- setdiff(required, link$name)
 
     if(length(left_out) > 0) {
-      stop("The ", lab, " module declared 'dsem', so every one of its series needs an arrow, and these ",
+      stop("The ", process_name, " module declared 'dsem', so every one of its series needs an arrow, and these ",
            "have none: ", paste(utils::head(left_out, 10), collapse = ", "),
            if(length(left_out) > 10) ", ..." else "",
            ". Add an sd line for each, or take the declaration back.")
     }
 
-  } # end lab loop
+  } # end process_name loop
 
-  # dont_pen_recdev_first drops the first years from the penalty, which a linked series cannot do,
-  # because the dsem is what gives those years their density
+  # can't use dont_pen_recdev_first, since the dsem density uses all years
   if("ln_RecDevs" %in% link$par && isTRUE(input_list$data$dont_pen_recdev_first > 0)) {
     stop("dont_pen_recdev_first is ", input_list$data$dont_pen_recdev_first, " and recruitment is linked ",
          "to the dsem. The setting takes the first years out of SPoRC's recruitment penalty, but the ",
@@ -1412,8 +1413,7 @@ Setup_Mod_DSEM <- function(input_list,
          "nothing. Set dont_pen_recdev_first = 0, or leave recruitment out of the arrows.")
   }
 
-  # the bias ramp scales the lognormal correction year by year, and a linked year takes the whole
-  # correction or none of it, so there is nothing to scale
+  # can't use a bias ramp, since linked rec devs are either fully bias corrected or not at all
   if("ln_RecDevs" %in% link$par && isTRUE(input_list$data$do_rec_bias_ramp == 1)) {
 
     ramp <- get_rec_bias_ramp(1, input_list$data$bias_year, dim(input_list$par$ln_RecDevs)[3], input_list$data$max_bias_ramp_fct)
@@ -1428,8 +1428,7 @@ Setup_Mod_DSEM <- function(input_list,
 
   } # end if the bias ramp is on
 
-  # dont_est_recdev_last drops the last recruitment deviations, but the dsem grid still runs to the
-  # final year, so it would predict years the population never uses
+  # can't use dont_est_recdev_last, since the dsem grid goes to the last year
   if("ln_RecDevs" %in% link$par) {
 
     n_dropped <- length(input_list$data$years) - (dim(input_list$par$ln_RecDevs)[3] - input_list$data$n_proj_yrs_devs)
@@ -1443,13 +1442,12 @@ Setup_Mod_DSEM <- function(input_list,
 
   } # end if recruitment is linked
 
-  # a linked series covers every year, so a cell mapped off still enters at its fixed value and still
-  # gets an innovation. recruitment refuses that mix, the other processes only report it
+  # check for series with some years mapped off (not allowed for recruitment, message for others)
   for(s in seq_along(link$name)) {
 
     map_levels <- dev_map_levels(input_list, link$par[s])
     n_off <- sum(is.na(map_levels[link$cell[[s]]]))
-    if(n_off == 0 || n_off == length(link$cell[[s]])) next # all estimated, or all fixed, which is checked below
+    if(n_off == 0 || n_off == length(link$cell[[s]])) next # all estimated or all fixed (checked below)
 
     mix_msg <- paste0(n_off, " of the ", length(link$cell[[s]]), " cells of ", link$name[s],
                       " are mapped off (NA in map$", link$par[s], "), and the series is linked to the ",
@@ -1467,12 +1465,10 @@ Setup_Mod_DSEM <- function(input_list,
   link_col <- match(link$name, variables)
   dsem_model <- read_dsem_arrows(dsem_arrows, variables, covs = covs, mod_var_logscale = mod_var_logscale, variance = dsem_variance)
 
-  # a named numeric vector fixes those covariates' means at the values given and the rest at the
-  # observed mean. the character forms say which means are estimated
+  # figure out how covariate means are specified
   mu_given <- NULL
 
-  # zero is a centering convention, and only an identity link has a center there. under a log or logit
-  # link it is a particular value in the covariate's own units, so those families keep their observed mean
+  # zero only makes sense for an identity link, so other links are fixed at their observed mean
   mu_zero <- identical(dsem_mu_spec, "zero")
   identity_link_covs <- if(mu_zero) cov_names[link_code == 0] else character(0)
 
@@ -1531,19 +1527,18 @@ Setup_Mod_DSEM <- function(input_list,
          paste(variables, collapse = ", "), ".")
   }
 
-  # a linked series needs at least one estimated deviation for the dsem to describe, and the cells
-  # fixed by the map inside it enter as known values
+  # check that each linked series has estimated deviations, and none are shared
   for(s in seq_along(link$name)) {
 
     map_levels <- dev_map_levels(input_list, link$par[s])
-    level_count <- table(map_levels) # how many cells of the whole array sit on each level
+    level_count <- table(map_levels) # number of cells sharing each map level
     levels_here <- map_levels[link$cell[[s]]]
 
     if(all(is.na(levels_here))) {
       declared_by <- dsem_declared_by()[link$par[s]]
-      set_it <- if(is.na(declared_by)) "Estimate them" else paste0("Set ", declared_by)
+      how_to_fix <- if(is.na(declared_by)) "Estimate them" else paste0("Set ", declared_by)
       stop("Every deviation of ", link$name[s], " is fixed by the map, so there is nothing for the dsem ",
-           "to describe. ", set_it, ", or leave the series out of the arrows.")
+           "to describe. ", how_to_fix, ", or leave the series out of the arrows.")
     }
 
     if(any(is.na(levels_here))) {
@@ -1568,10 +1563,15 @@ Setup_Mod_DSEM <- function(input_list,
   } # end k loop
 
   input_list$data$dsem_model <- dsem_model # arrows read from the lines
-  input_list$data$dsem_cells <- get_dsem_cells(dsem_model, n_grid_yrs) # where each arrow lands
 
-  # a moderated arrow puts a random effect in the precision, and TMB's atomic sparse log determinant
-  # has no second derivative. the flag is read when MakeADFun builds the tape, so set it here
+  # get first grid row of each series (year 2 for NAA)
+  start_row <- rep(1, n_var)
+  for(s in seq_along(link_col)) {
+    start_row[link_col[s]] <- min(link$grid_row[[s]])
+  } # end s loop
+  input_list$data$dsem_cells <- get_dsem_cells(dsem_model, n_grid_yrs, start_row) # where each arrow lands
+
+  # turn off TMB's atomic log determinant for moderated arrows (needs to be set before MakeADFun)
   if(input_list$data$dsem_cells$needs_dense_logdet) {
     set_dsem_logdet_atomic(0)
     collect_message("A moderated arrow puts a random effect in the precision, so TMB's atomic sparse ",
@@ -1582,26 +1582,25 @@ Setup_Mod_DSEM <- function(input_list,
   input_list$data$dsem_n_grid_yrs <- n_grid_yrs
   input_list$data$dsem_var_names <- variables
   for(k in seq_len(n_cov)) {
-    check_dsem_cov_support(cov_obs[,k], family_code[k], cov_names[k]) # each family's support, on the observed years
+    check_dsem_cov_support(cov_obs[,k], family_code[k], cov_names[k]) # check values are valid for the family
   } # end k loop
 
-  # a known sd per observed year for the fixed-sd normal, on the grid like the observations
+  # get known sds for gaussian_fixed_sd
   cov_fixed_sd <- matrix(NA, n_grid_yrs, n_cov, dimnames = list(grid_years, cov_names))
 
   for(k in which(family_code == 5)) {
 
     cov_fixed_sd[match(dsem_fixed_sd$year, grid_years),k] <- dsem_fixed_sd[[cov_names[k]]]
-    seen <- !is.na(cov_obs[,k]) # the years this covariate is observed in
+    is_obs <- !is.na(cov_obs[,k]) # observed years
 
-    if(any(is.na(cov_fixed_sd[seen,k]) | cov_fixed_sd[seen,k] <= 0)) {
+    if(any(is.na(cov_fixed_sd[is_obs,k]) | cov_fixed_sd[is_obs,k] <= 0)) {
       stop("Covariate ", cov_names[k], " is gaussian_fixed_sd and needs a positive sd in dsem_fixed_sd ",
            "for every observed year.")
     }
 
   } # end k loop
 
-  # a fixed family hands the observed value straight to the cell, and a series with an sd of zero has its
-  # cell worked out from the arrows, so the two cannot both set the same year
+  # can't have fixed observations and an sd of zero, since both would set the same cell
   fixed_project <- which(family_code == 0 & dsem_model$project_k[match(cov_names, variables)] & colSums(!is.na(cov_obs)) > 0)
 
   if(length(fixed_project) > 0) {
@@ -1615,17 +1614,16 @@ Setup_Mod_DSEM <- function(input_list,
   input_list$data$dsem_cov_fixed_sd <- cov_fixed_sd
   input_list$data$dsem_cov_var_idx <- match(cov_names, variables) # grid column of each covariate
   input_list$data$dsem_cov_family <- family_code
-  input_list$data$dsem_link_par <- link$par # parameter array each linked series reads
-  input_list$data$dsem_link_col <- link_col # its grid column
-  input_list$data$dsem_link_row <- link$grid_row # the grid rows that array reaches
-  input_list$data$dsem_link_cell <- link$cell # where those rows sit in the flattened array
-  input_list$data$dsem_link_idx <- link$idx # the index each series sits at, so a resize can rebuild the cells
-  input_list$data$dsem_link_yr_dim <- link$yr_dim # which dim of that array is years
-  input_list$data$dsem_link_sd_arrow <- get_dsem_link_sd_arrow(dsem_model, link_col) # each series' own sd line, 0 when moderated
+  input_list$data$dsem_link_par <- link$par # parameter name of each linked series
+  input_list$data$dsem_link_col <- link_col # grid column
+  input_list$data$dsem_link_row <- link$grid_row # grid rows
+  input_list$data$dsem_link_cell <- link$cell # where these sit in the flattened array
+  input_list$data$dsem_link_idx <- link$idx # array index of each series (to rebuild cells if peeling)
+  input_list$data$dsem_link_yr_dim <- link$yr_dim # year dim
+  input_list$data$dsem_link_sd_arrow <- get_dsem_link_sd_arrow(dsem_model, link_col) # sd arrow for each series, 0 if moderated
 
-  # a solved series has no innovation, so its value is whatever the arrows give it. leaving the deviation
-  # parameter free would put a second, unpenalized copy of it behind the computed one
-  fillable <- q_dev_par_names() # the arrays the objective works out before the observations
+  # if sd is zero, arrows determine the deviations, so turn off estimation of those parameters
+  fillable <- q_dev_par_names() # deviations that can have an sd of zero
 
   for(s in which(dsem_model$project_k[link_col])) {
 
@@ -1639,14 +1637,13 @@ Setup_Mod_DSEM <- function(input_list,
     }
 
     map_par <- dev_map_levels(input_list, par_name)
-    map_par[link$cell[[s]]] <- NA # the computed cells are no longer parameters
+    map_par[link$cell[[s]]] <- NA # don't estimate
     input_list$map[[par_name]] <- factor(renumber_map_levels(array(map_par, dim = dim(input_list$par[[par_name]]))))
     collect_message(link$name[s], " has an sd of zero, so its deviations are worked out from the arrows and the parameter is fixed.")
 
   } # end s loop
 
-  # the arrows take over the recruitment deviations' density, which leaves a walk or an ar1 penalty
-  # switched off with its correlation and its own centering unread, so refuse the pairing outright
+  # can't use rw or ar1 rec devs with a dsem, since the density comes from the arrows
   rec_linked <- any(link$par == "ln_RecDevs")
   if(rec_linked && isTRUE(input_list$data$RecDevs_model %in% c(2, 3))) {
     stop("A recruitment series under the arrows takes its density from them, so RecDevs_model = '",
@@ -1655,7 +1652,7 @@ Setup_Mod_DSEM <- function(input_list,
          "and a self path of rho is an ar1.")
   }
 
-  # a declared recruitment series hands its sd to sigmaR, which the initial age deviations read, so it needs one of its own
+  # sigmaR comes from the arrows if rec is a dsem, so need an sd (initial age devs use this)
   if("rec" %in% input_list$data$dsem_declared) {
 
     rec_series <- which(link$par == "ln_RecDevs")
@@ -1665,9 +1662,7 @@ Setup_Mod_DSEM <- function(input_list,
            "sigmaR, which the initial age deviations read. Give it an sd line.")
     }
 
-    # a moderated sd changes year to year, so there is no one variance to center the deviations on. the
-    # initial ages, born before the grid, have no defensible one at all. the spread is still taken from the
-    # arrows, at the moderator's mean, but the correction has to be off
+    # moderated sds change by year, so there isn't a single variance to bias correct with
     for(s in rec_series) {
 
       if(input_list$data$dsem_link_sd_arrow[s] != 0) next
@@ -1694,30 +1689,29 @@ Setup_Mod_DSEM <- function(input_list,
   beta_start <- arrows$start[match(dsem_model$beta_names, arrows$name)]
   sd_start <- arrows$start[match(dsem_model$ln_sd_names, arrows$name)]
 
-  series_mean <- rep(0, n_var) # a linked series sits under its process' own level parameter
+  series_mean <- rep(0, n_var) # linked series have a mean of zero
 
-  # each covariate starts at its observed mean through its link, which is the scale the arrows work on
+  # covariates start at their observed mean (link scale)
   for(k in seq_len(n_cov)) {
-    series_mean[match(cov_names[k], variables)] <- dsem_cov_link_mean(cov_obs[,k], family_code[k], link_code[k])
+    series_mean[match(cov_names[k], variables)] <- dsem_cov_link_mean(y = cov_obs[,k], family = family_code[k], link = link_code[k])
   } # end k loop
 
   if(!is.null(mu_given)) series_mean[match(names(mu_given), variables)] <- mu_given
 
-  # zero is a convention, not a measurement, so an uncentered covariate held there reads as one long excursion
+  # warn if covariates were not centered but means are fixed at zero
   if(mu_zero) {
     for(k in seq_len(n_cov)) {
-      if(link_code[k] != 0) next # a covariate on another link kept its observed mean, so it is not at risk
-      obs_mean <- dsem_cov_link_mean(cov_obs[,k], family_code[k], link_code[k])
+      if(link_code[k] != 0) next # other links already use their observed mean
+      obs_mean <- dsem_cov_link_mean(y = cov_obs[,k], family = family_code[k], link = link_code[k])
       obs_sd <- stats::sd(cov_obs[,k], na.rm = TRUE)
-      # a slow series wanders, so its sample mean sits a way off zero by chance; three spreads is well
-      # past that drift and well short of a covariate that was never centered at all
+      # only warn if more than 3 sds away from zero
       if(!is.finite(obs_sd) || obs_sd <= 0 || abs(obs_mean) <= 3 * obs_sd) next
       warning(cov_names[k], " has an observed mean of ", signif(obs_mean, 3), " against a spread of ",
               signif(obs_sd, 3), ", so it looks like it was never centered, and dsem_mu_spec holds every ",
               "identity-link covariate at zero by default. Center it, or pass dsem_mu_spec = 'fix' to hold ",
               "it at its observed mean instead.", call. = FALSE)
     } # end k loop
-  } # end if the means are held at zero
+  } # end if means are fixed at zero
 
   input_list$par$dsem_beta <- ifelse(is.na(beta_start), 0, beta_start) # paths start at no effect
   input_list$par$ln_dsem_sd <- log(ifelse(is.na(sd_start), 1, sd_start)) # sds start at one
@@ -1725,11 +1719,11 @@ Setup_Mod_DSEM <- function(input_list,
   input_list$par$dsem_x <- matrix(rep(series_mean, each = n_grid_yrs), n_grid_yrs, n_var) # [year, series], one column per series
 
   for(k in seq_len(n_cov)) {
-    seen <- !is.na(cov_obs[,k]) & family_code[k] %in% c(0, 1, 5) & link_code[k] == 0 # a link-scale covariate starts every cell at its mean instead
-    input_list$par$dsem_x[seen,match(cov_names[k], variables)] <- cov_obs[seen,k]
+    is_obs <- !is.na(cov_obs[,k]) & family_code[k] %in% c(0, 1, 5) & link_code[k] == 0 # start at observations if identity link
+    input_list$par$dsem_x[is_obs,match(cov_names[k], variables)] <- cov_obs[is_obs,k]
   } # end k loop
 
-  # observation error starts at half the observed spread, on each family's own scale
+  # observation error starts at half the observed sd
   input_list$par$ln_dsem_obs_sd <- rep(0, n_cov)
   for(k in seq_len(n_cov)) {
     input_list$par$ln_dsem_obs_sd[k] <- dsem_cov_sd_start(cov_obs[,k], family_code[k])
@@ -1737,49 +1731,50 @@ Setup_Mod_DSEM <- function(input_list,
   input_list$par$logit_dsem_tweedie_p <- rep(0, n_cov) # power 1.5
   input_list$par$dsem_delta0 <- rep(0, n_var)
 
-  # under the diagonal form the innovation variance is what the sd line leaves after the paths, and a path can
-  # leave nothing, since a random walk's cells sit at or past any fixed spread from year two on. check at the start
+  # check that there is variance left over for innovations at the starting values (e.g., not the case for a random walk)
   if(dsem_variance != "conditional") {
 
-    start_parts <- get_dsem_matrices(input_list$par$dsem_beta, input_list$par$ln_dsem_sd, dsem_model, input_list$data$dsem_cells)
+    start_parts <- get_dsem_matrices(dsem_beta = input_list$par$dsem_beta, # path coefficients
+                                     ln_dsem_sd = input_list$par$ln_dsem_sd, # log sds
+                                     dsem_model = dsem_model, # arrows
+                                     dsem_cells = input_list$data$dsem_cells) # arrow indexing
 
-    # every cell's variance under the solved innovations. an innovation sd of zero or NaN makes the
-    # precision singular, so the solve is guarded and a failure reads as no room left
+    # get variance of each cell (NaN if it can't be solved)
     start_var <- tryCatch({
-      Q_start <- Matrix::t(start_parts$IminusB) %*% start_parts$Vinv %*% start_parts$IminusB # precision at the starting values
-      as.numeric(Matrix::diag(Matrix::solve(Q_start))) # its inverse diagonal is each cell's variance
+      Q_start <- Matrix::t(start_parts$IminusB) %*% start_parts$Vinv %*% start_parts$IminusB # get precision
+      as.numeric(Matrix::diag(Matrix::solve(Q_start))) # get variance
     }, error = function(e) rep(NaN, n_grid_yrs * n_var))
     if(!is.null(start_parts$sd_cell)) start_var[!is.finite(as.numeric(start_parts$sd_cell)) | as.numeric(start_parts$sd_cell) <= 0] <- NaN
 
-    no_room <- which(!is.finite(start_var))
+    no_var_cells <- which(!is.finite(start_var))
 
-    if(length(no_room) > 0) {
-      where <- paste0(variables[(no_room - 1) %/% n_grid_yrs + 1], " in grid year ", (no_room - 1) %% n_grid_yrs + 1)
+    if(length(no_var_cells) > 0) {
+      no_var_names <- paste0(variables[(no_var_cells - 1) %/% n_grid_yrs + 1], " in grid year ", (no_var_cells - 1) %% n_grid_yrs + 1)
       stop("dsem_variance = '", dsem_variance, "' reads each sd line as the series' marginal sd, and at ",
            "the starting values the paths alone carry these cells to or past that spread, so no ",
-           "innovation variance is left: ", paste(utils::head(where, 5), collapse = "; "),
-           if(length(where) > 5) "; ..." else "", ". A random walk cannot be written under this form. ",
+           "innovation variance is left: ", paste(utils::head(no_var_names, 5), collapse = "; "),
+           if(length(no_var_names) > 5) "; ..." else "", ". A random walk cannot be written under this form. ",
            "Use an autoregressive path with |rho| < 1, or dsem_variance = 'conditional'.")
     }
 
-    # what each series' sd line asks for, which the marginal form has to land on
+    # get variance specified by the sd lines to compare against
     is_sd <- arrows$type == "sd"
-    est_line <- !is.na(arrows$name[is_sd]) # an estimated line reads its parameter, a fixed one its own value
+    est_line <- !is.na(arrows$name[is_sd]) # which sds are estimated
     sd_line <- arrows$start[is_sd]
     sd_line[est_line] <- exp(input_list$par$ln_dsem_sd)[arrows$par[is_sd][est_line]]
     target_var <- rep(sd_line[match(variables, arrows$to[is_sd])]^2, each = n_grid_yrs)
-    miss <- max(abs(start_var - target_var) / target_var)
+    max_rel_diff <- max(abs(start_var - target_var) / target_var)
 
-    if(dsem_variance == "marginal" && miss > 1e-6) {
+    if(dsem_variance == "marginal" && max_rel_diff > 1e-6) {
       stop("dsem_variance = 'marginal' did not land every cell on its sd line at the starting values ",
-           "(largest relative miss ", signif(miss, 3), "). The covariance lines are too strong for the ",
+           "(largest relative miss ", signif(max_rel_diff, 3), "). The covariance lines are too strong for the ",
            "fixed point to settle; use dsem_variance = 'diagonal' or 'conditional'.")
     }
 
-    approx_note <- "" # the diagonal form only lands on the sd lines exactly without covariance lines
+    approx_note <- "" # diagonal is only exact without covariances
     if(dsem_variance == "diagonal" && any(arrows$type == "cov")) {
       approx_note <- paste0(" (with covariance lines the diagonal form is approximate: largest relative ",
-                            "miss at the start ", signif(miss, 3), ")")
+                            "miss at the start ", signif(max_rel_diff, 3), ")")
     }
 
     collect_message("dsem_variance = '", dsem_variance, "': each sd line is the marginal sd of its ",
@@ -1787,12 +1782,10 @@ Setup_Mod_DSEM <- function(input_list,
 
   } # end if an sd line is a marginal sd
 
-  # whether each linked series settles on one variance, which is what the initial age deviations can be held
-  # at. a moderated sd moves with its moderator and a lagged self path of one or more never settles, so those
-  # fall back to ln_sigmaR, the prior the user set for exactly this
+  # figure out if series have a stationary variance for initial age devs (uses ln_sigmaR if not)
   input_list$data$dsem_link_settles <- get_dsem_link_settles(dsem_model, link_col, input_list$data$dsem_link_sd_arrow)
 
-  # under the conditional form the correction reads each cell's marginal variance, not the sd line
+  # message on bias correction if there are paths into recruitment
   if(dsem_variance == "conditional" && any(link$par == "ln_RecDevs")) {
 
     rec_vars <- variables[link_col[link$par == "ln_RecDevs"]]
@@ -1807,35 +1800,39 @@ Setup_Mod_DSEM <- function(input_list,
 
   # Mapping Options ---------------------------------------------------------
 
-  input_list$map$dsem_beta <- factor(seq_along(input_list$par$dsem_beta)) # a fixed arrow (NA name) has no parameter here
+  input_list$map$dsem_beta <- factor(seq_along(input_list$par$dsem_beta)) # fixed arrows aren't in here
   input_list$map$ln_dsem_sd <- factor(seq_along(input_list$par$ln_dsem_sd))
 
-  map_mu <- rep(NA, n_var) # a linked series' mean stays at zero
+  map_mu <- rep(NA, n_var) # mean of linked series fixed at zero
   map_mu[match(mu_est, variables)] <- seq_along(mu_est)
   input_list$map$dsem_mu <- factor(map_mu)
 
-  # a cell is estimated here only when nothing else sets it, so not a known covariate or a linked deviation.
-  # rows before a linked series starts sit at its mean, so the first live year starts the way dsem starts a series
+  # estimate latent cells only (not observed covariates, linked deviations, or years before a series starts)
   map_x <- array(1:(n_grid_yrs * n_var), dim = c(n_grid_yrs, n_var))
+
   for(k in seq_len(n_cov)) {
     if(family_code[k] == 0) map_x[!is.na(cov_obs[,k]), match(cov_names[k], variables)] <- NA
   } # end k loop
+
   for(s in seq_along(link$name)) {
     map_x[c(seq_len(min(link$grid_row[[s]]) - 1), link$grid_row[[s]]), link_col[s]] <- NA
   } # end s loop
-  map_x[, dsem_model$project_k] <- NA # a solved cell comes from the arrows, so it needs no parameter of its own
+
+  map_x[, dsem_model$project_k] <- NA # not estimated if sd is zero
   input_list$map$dsem_x <- factor(map_x)
 
-  # the values the dsem is given rather than estimating, which are a covariate's observed years, and the years
-  # before a linked series starts, which sit at its mean
+  # figure out which cells are known (observed covariates and years before a series starts)
   x_known <- matrix(FALSE, n_grid_yrs, n_var)
+
   for(k in seq_len(n_cov)) {
     x_known[!is.na(cov_obs[,k]), match(cov_names[k], variables)] <- TRUE
   } # end k loop
+
   for(s in seq_along(link$name)) {
     x_known[seq_len(min(link$grid_row[[s]]) - 1), link_col[s]] <- TRUE
   } # end s loop
-  x_known[, dsem_model$project_k] <- FALSE # a solved cell is always worked out from the arrows, whatever is observed of it
+
+  x_known[, dsem_model$project_k] <- FALSE # never known if sd is zero
   input_list$data$dsem_x_known <- x_known
 
   input_list$map$ln_dsem_obs_sd <- factor(ifelse(family_code %in% c(1, 4, 6, 7), seq_len(n_cov), NA)) # normal, gamma, lognormal, tweedie
@@ -1852,16 +1849,15 @@ Setup_Mod_DSEM <- function(input_list,
   collect_message("Deviations linked (their own penalty comes off in sync_dev_map_data): ", paste(link$name, collapse = ", "))
 
   for(s in seq_along(link$name)) {
-    short <- setdiff(1:n_grid_yrs, link$grid_row[[s]]) # grid years this series does not reach
-    if(length(short) > 0) {
+    missing_yrs <- setdiff(1:n_grid_yrs, link$grid_row[[s]]) # years without deviations
+    if(length(missing_yrs) > 0) {
       collect_message(link$name[s], " reaches ", length(link$grid_row[[s]]), " of ", n_grid_yrs,
-                      " grid years, so ", grid_years[min(short)], " onward is forecast by the dsem. ",
+                      " grid years, so ", grid_years[min(missing_yrs)], " onward is forecast by the dsem. ",
                       "Fix those rows in map$dsem_x if that is not wanted.")
     }
   } # end s loop
 
-  # every estimated cell of an array linked leaves its sigma read by nothing through that penalty; the module's
-  # own declaration fixes the sigma, so an estimated one here is a setup that was never told
+  # if all deviations are linked, the original sigma isn't used and shouldn't be estimated
   declaration_of <- dsem_declared_by()
 
   for(par_name in unique(link$par)) {
@@ -1930,33 +1926,43 @@ dsem_series <- function(input_list,
                         estimated = TRUE) {
 
   # Input Validation --------------------------------------------------------
-  process_table <- dsem_process_table() # one entry per process, naming its array and that array's dims
+  process_table <- dsem_process_table() # get process info
   process_labels <- rep("", length(process_table))
   for(i in seq_along(process_table)) {
     process_labels[i] <- process_table[[i]]$label
   } # end i loop
+
   if(!is.character(process) || length(process) != 1 || !process %in% process_labels) {
     stop("process should be one of: ", paste(process_labels, collapse = ", "), ".")
   }
+
+  # get process and filters
   entry <- process_table[[match(process, process_labels)]]
-  name_dims <- setdiff(entry$dim_names, "Yr") # the dims a series name spells out, in the order it writes them
-  filters <- list(...) # one vector of indices per dim being filtered
+  name_dims <- setdiff(entry$dim_names, "Yr") # dims in the series name
+  filters <- list(...) # indices to filter to
+
   if(length(filters) > 0 && (is.null(names(filters)) || any(names(filters) == ""))) {
     stop("Name every filter by its dim: ", paste(tolower(name_dims), collapse = ", "), ".")
   }
-  filter_dim <- match(tolower(names(filters)), tolower(name_dims)) # the dim each filter picks on
+
+  filter_dim <- match(tolower(names(filters)), tolower(name_dims)) # match filters to dims
+
   if(any(is.na(filter_dim))) {
     stop("'", paste(names(filters)[is.na(filter_dim)], collapse = "', '"), "' is not a dim of the ",
          process, " series. Dims: ", paste(tolower(name_dims), collapse = ", "), ".")
   }
 
   if(anyDuplicated(filter_dim)) stop("A dim is filtered twice. Give each dim one vector of indices.")
-  dev_array <- input_list$par[[entry$par]] # the deviations this process estimates
-  if(is.null(dev_array)) return(character(0)) # the model does not have the process at all
-  n_levels <- dim(dev_array)[match(name_dims, entry$dim_names)] # levels each named dim has
+
+  # get deviations and number of levels
+  dev_array <- input_list$par[[entry$par]]
+  if(is.null(dev_array)) return(character(0)) # process isn't in this model
+  n_levels <- dim(dev_array)[match(name_dims, entry$dim_names)] # number of levels in each dim
 
   for(k in seq_along(filters)) {
-    filter_idx <- filters[[k]] # the indices asked for on this dim
+
+    filter_idx <- filters[[k]] # indices for this dim
+
     if(!is.numeric(filter_idx) || any(filter_idx != round(filter_idx)) ||
        any(filter_idx < 1) || any(filter_idx > n_levels[filter_dim[k]])) {
       stop(names(filters)[k], " should be whole indices from 1 to ", n_levels[filter_dim[k]],
@@ -1966,22 +1972,26 @@ dsem_series <- function(input_list,
   } # end k loop
 
   # Every Series the Array Has ----------------------------------------------
-  n_grid_yrs <- length(input_list$data$years) + input_list$data$n_proj_yrs_devs # rows of the dsem grid
-  all_series <- get_dsem_link(input_list, process, "", n_grid_yrs) # empty arrow text, so nothing is linked yet
-  series_names <- all_series$offered # one name per series, in the order Setup_Mod_DSEM reads them
-  series_index <- all_series$offered_idx # the array index each name sits at, in the array's own dim order
-  series_cells <- all_series$offered_cell # where a series' years sit in the flattened array
-  map_levels <- dev_map_levels(input_list, entry$par) # NA at a cell the map fixes
+  n_grid_yrs <- length(input_list$data$years) + input_list$data$n_proj_yrs_devs # years in dsem
+  all_series <- get_dsem_link(input_list, process, "", n_grid_yrs) # get all possible series
+  series_names <- all_series$offered # series names
+  series_index <- all_series$offered_idx # array index for each series
+  series_cells <- all_series$offered_cell # where these sit in the flattened array
+  map_levels <- dev_map_levels(input_list, entry$par) # NA if fixed
 
   # Keep the Series Asked For -----------------------------------------------
   keep <- rep(TRUE, length(series_names))
   for(s in seq_along(series_names)) {
-    series_idx <- series_index[[s]][match(name_dims, entry$dim_names)] # this series' index per named dim
+
+    series_idx <- series_index[[s]][match(name_dims, entry$dim_names)] # index for this series
+
     for(k in seq_along(filters)) {
-      if(!series_idx[filter_dim[k]] %in% filters[[k]]) keep[s] <- FALSE # a filter leaves this index out
+      if(!series_idx[filter_dim[k]] %in% filters[[k]]) keep[s] <- FALSE # remove if not in filter
     } # end k loop
-    # nothing for an arrow to link when the map fixes the series in every year
+
+    # remove series that are fixed in all years
     if(estimated && keep[s] && all(is.na(map_levels[series_cells[[s]]]))) keep[s] <- FALSE
+
   } # end s loop
 
   return(series_names[keep])

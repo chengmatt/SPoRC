@@ -1,7 +1,6 @@
 # Stage 2 of 3: objective function
 #
-# Builds the precision matrix for correlated deviations over age, year and cohort. Used by the
-# process error likelihoods in model_priors_penalties.R.
+# Builds precision matrices for correlated deviations (age, year, cohort) and the dsem
 
 #' Build the 3D precision matrix over ages, years and cohorts
 #'
@@ -116,10 +115,10 @@ get_dsem_arrow_values = function(dsem_beta,
   arrows = dsem_model$arrows
   arrow_value = rep(0, nrow(arrows)) # container
 
-  # fill in paths, covariances and sds, one branch each so a fixed arrow is not read again as estimated
+  # fill in paths, covariances and sds
   for(i in 1:nrow(arrows)) {
     if(arrows$mod_idx[i] > 0) {
-      next # moderated, so its value changes year to year
+      next # moderated, so changes by year
     } else if(arrows$par[i] == 0) {
       arrow_value[i] = arrows$start[i] # fixed arrow
     } else if(arrows$type[i] == "sd") {
@@ -189,18 +188,18 @@ get_dsem_matrices <- function(dsem_beta,
   IminusB = RTMB::AD(dsem_cells$IminusB$m)
   entry_value = c(1, -arrow_value)[dsem_cells$IminusB$entry_arrow + 1] # entry arrow 0 is the diagonal
 
-  # a moderated path takes the moderating series' value in the year the arrow points to
+  # figure out which paths are moderated
   path_mod = which(c(0, arrows$mod_idx)[dsem_cells$IminusB$entry_arrow + 1] > 0)
 
   if(length(path_mod) > 0) {
-    mod_series = arrows$mod_idx[dsem_cells$IminusB$entry_arrow[path_mod]] # the series each one is moderated by
+    mod_series = arrows$mod_idx[dsem_cells$IminusB$entry_arrow[path_mod]] # moderating series
     path_mod_cell = (mod_series - 1) * dsem_cells$n_grid_yrs + dsem_cells$IminusB$entry_yr[path_mod] # figure out moderated path cells
     entry_value[path_mod] = -x_grid[path_mod_cell] # add moderated path stuff into entry values
   } # end if any moderated path
 
   IminusB@x = RTMB::AD(entry_value[dsem_cells$IminusB$slot_entry]) # input path coefficients into I - B
 
-  # the sd and covariance lines fill Gamma
+  # get Gamma (has the sds and covariances)
   gamma_value = arrow_value[dsem_cells$Gamma$entry_arrow]
   gamma_mod = which(arrows$mod_idx[dsem_cells$Gamma$entry_arrow] > 0)
 
@@ -221,16 +220,16 @@ get_dsem_matrices <- function(dsem_beta,
     n_cells = dsem_cells$n_cells
     IminusB_dense = matrix(0, n_cells, n_cells)
     IminusB_dense[(dsem_cells$IminusB$entry_col - 1) * n_cells + dsem_cells$IminusB$entry_row] = entry_value
-    A = solve(IminusB_dense) # response of every cell to every innovation - solve dense and add back into gamma
+    A = solve(IminusB_dense) # effect of each innovation on each cell
 
     is_sd = arrows$type[dsem_cells$Gamma$entry_arrow] == "sd"
     sd_row = dsem_cells$Gamma$entry_row[is_sd]
     target_var = rep(0, n_cells)
-    target_var[sd_row] = gamma_value[is_sd]^2 # the sd line squared, the variance each cell should end up with
+    target_var[sd_row] = gamma_value[is_sd]^2 # marginal variance of each cell
 
     if(!dsem_cells$has_cov || dsem_model$variance == "diagonal") {
 
-      # with independent innovations each cell's variance is (A o A) times them, so invert that
+      # no cross terms, so solve for innovation variance directly
       innovation_var = solve(A*A, target_var)
       gamma_value[is_sd] = sqrt(innovation_var[sd_row])
 
@@ -239,15 +238,15 @@ get_dsem_matrices <- function(dsem_beta,
       # marginal version
       Gamma0 = matrix(0, n_cells, n_cells)
       Gamma0[(dsem_cells$Gamma$entry_col - 1) * n_cells + dsem_cells$Gamma$entry_row] = gamma_value
-      V0 = t(Gamma0) %*% Gamma0 # the innovation covariance the lines imply, before any scaling
+      V0 = t(Gamma0) %*% Gamma0 # innovation covariance before scaling
       v0 = diag(V0)
       scale2 = solve(A*A, target_var) / v0 # start with no cross terms
 
       # do fixed point itegration to solve for marginal variance
       for(iter in 1:15) {
         W = A * rep(sqrt(scale2), each = n_cells) # A D, column k scaled by d_k
-        total_var = rowSums((W %*% V0) * W) # diag(A D V0 D t(A)), every cell's variance at this d
-        own_var = as.vector((A*A) %*% (scale2 * v0)) # the part without cross terms
+        total_var = rowSums((W %*% V0) * W) # diag(A D V0 D t(A)), variance of each cell
+        own_var = as.vector((A*A) %*% (scale2 * v0)) # variance without cross terms
         scale2 = solve(A*A, target_var - (total_var - own_var)) / v0
       } # end iter loop
 
@@ -273,10 +272,10 @@ get_dsem_matrices <- function(dsem_beta,
     # covariance terms -> V = t(Gamma) Gamma
     Gamma = RTMB::AD(dsem_cells$Gamma$m)
     Gamma@x = RTMB::AD(gamma_value[dsem_cells$Gamma$slot_entry])
-    V = Matrix::t(Gamma) %*% Gamma # V = t(Gamma) Gamma, so a covariance line sits off the diagonal
-    Vinv = if(need_Vinv) solve(V) else NULL # a series with an sd of zero makes V singular, so only its own block inverts
+    V = Matrix::t(Gamma) %*% Gamma # get covariance
+    Vinv = if(need_Vinv) solve(V) else NULL # singular if any sd is zero
     if(!need_V) V = NULL
-    sd_cell = NULL # the innovations are not independent, so leave sd as NULL
+    sd_cell = NULL # NULL b/c not independent
 
   } # end if covariance arrows
 
@@ -308,19 +307,23 @@ get_dsem_margvar = function(dsem_beta,
   "[<-" <- RTMB::ADoverload("[<-")
 
   n_grid_yrs = nrow(x_grid)
-  any_project = length(dsem_cells$unobs_idx) > 0
-  unknown = which(!known_cell & !dsem_cells$project_k) # the cells with a variance to work out to make stationary
+  any_dropped = length(dsem_cells$obs_idx) < dsem_cells$n_cells # any cells with no density (sd of zero or before a series starts)
+  unknown = intersect(which(!known_cell), dsem_cells$obs_idx) # cells that need a variance
 
   if(length(unknown) == 0) return(matrix(0, n_grid_yrs, ncol(x_grid)))
 
-  parts = get_dsem_matrices(dsem_beta, ln_dsem_sd, dsem_model, dsem_cells, x_grid,
-                            need_Vinv = !any_project,
-                            need_V = any_project && dsem_cells$has_cov)
+  parts = get_dsem_matrices(dsem_beta = dsem_beta, # path coefficients
+                            ln_dsem_sd = ln_dsem_sd, # log sds
+                            dsem_model = dsem_model, # arrows
+                            dsem_cells = dsem_cells, # arrow indexing
+                            x_grid = x_grid, # series
+                            need_Vinv = !any_dropped, # V is singular if any sd is zero
+                            need_V = any_dropped && dsem_cells$has_cov) # only need V if there are covariances
 
-  # the same precision the density uses, so the correction and the density agree on each cell's
-  # variance. a solved cell has no row of its own and moves with whatever sets it
-  Q_oo = get_dsem_Q_oo(parts$IminusB, parts, get_dsem_solve_mat(parts$IminusB, dsem_cells), dsem_cells)
-  pos = match(unknown, dsem_cells$obs_idx) # fig out where each unknown cell sits in that precision
+  # get precision (same as in the density)
+  solve_mat = get_dsem_solve_mat(IminusB = parts$IminusB, dsem_cells = dsem_cells)
+  Q_oo = get_dsem_Q_oo(IminusB = parts$IminusB, parts = parts, solve_mat = solve_mat, dsem_cells = dsem_cells)
+  pos = match(unknown, dsem_cells$obs_idx) # figure out where unknown cells sit in the precision
   Q_uu = Q_oo[pos,pos,drop = FALSE] # get unknown cells
 
   # get variance of unknown cells
@@ -347,12 +350,12 @@ get_dsem_margvar = function(dsem_beta,
 get_dsem_solve_mat = function(IminusB,
                          dsem_cells) {
 
-  if(length(dsem_cells$unobs_idx) == 0) return(NULL) # nothing solved out, so nothing to do
+  if(length(dsem_cells$unobs_idx) == 0) return(NULL) # no series with an sd of zero
   unobs = dsem_cells$unobs_idx
   obs = dsem_cells$obs_idx
-  into_solved = IminusB[unobs,obs,drop = FALSE] # arrows into a solved cell from a cell that keeps an innovation
+  into_solved = IminusB[unobs,obs,drop = FALSE] # paths into cells with an sd of zero
 
-  # no arrow between two solved cells, so their block of I - B is the identity and there is nothing to invert
+  # nothing to invert if there are no paths between cells with an sd of zero
   if(isTRUE(dsem_cells$solve_uu_identity)) return(into_solved)
 
   return(solve(IminusB[unobs,unobs,drop = FALSE]) %*% into_solved) # solve to get those cells
@@ -375,7 +378,7 @@ set_dsem_solved_cells = function(x_grid,
                               dsem_cells) {
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
-  off_mean = as.vector(x_grid - mu_grid)[dsem_cells$obs_idx] # how far the cells with an innovation sit off their means
+  off_mean = as.vector(x_grid - mu_grid)[dsem_cells$obs_idx] # deviations from mean
   x_grid[dsem_cells$unobs_idx] = as.vector(mu_grid)[dsem_cells$unobs_idx] - as.vector(solve_mat %*% off_mean)
   return(x_grid)
 
@@ -407,26 +410,25 @@ get_dsem_Q_oo = function(IminusB,
 
   obs = dsem_cells$obs_idx
 
-  # nothing solved out, so every cell keeps its innovation and the precision stays sparse throughout
-  if(length(dsem_cells$unobs_idx) == 0) return(Matrix::t(IminusB) %*% parts$Vinv %*% IminusB)
+  # all cells have process error, so just use the sparse precision
+  if(length(obs) == dsem_cells$n_cells) return(Matrix::t(IminusB) %*% parts$Vinv %*% IminusB)
 
-  # otherwise substitute out the cells with no innovation, sparse at every step
+  # otherwise only keep cells with process error
   S = IminusB[obs,obs,drop = FALSE]
 
-  # a solved cell that feeds a cell with an innovation adds what reaches it
+  # add in effects that go through cells with an sd of zero
   has_ou = is.null(dsem_cells$solve_has_ou) || dsem_cells$solve_has_ou
   if(has_ou) S = S - IminusB[obs,dsem_cells$unobs_idx,drop = FALSE] %*% solve_mat
 
-  # the innovation covariance here is V_oo + C V_uo + V_ou t(C), the two cross terms covering a
-  # covariance line onto a solved cell. read_dsem_arrows refuses that line, so they are always zero
+  # invert covariance (no covariance with cells with an sd of zero, so cross terms are always 0)
   if(is.null(parts$sd_cell)) {
 
-    Vinv_oo = solve(parts$V[obs,obs,drop = FALSE]) # stays sparse outside the series a covariance line ties
+    Vinv_oo = solve(parts$V[obs,obs,drop = FALSE]) # invert covariance
 
   } else {
 
     Vinv_oo = RTMB::AD(Matrix::sparseMatrix(i = seq_along(obs), j = seq_along(obs), x = 1))
-    Vinv_oo@x = RTMB::AD(1 / parts$sd_cell[obs]^2) # independent innovations, so a diagonal
+    Vinv_oo@x = RTMB::AD(1 / parts$sd_cell[obs]^2) # diagonal b/c independent
 
   } # end if covariance lines
 
@@ -461,21 +463,26 @@ get_dsem_grid = function(dsem_beta,
   # get dimensions
   n_grid_yrs = nrow(x_grid)
   any_project = length(dsem_cells$unobs_idx) > 0 # figure out which ones need projecting
+  any_dropped = length(dsem_cells$obs_idx) < dsem_cells$n_cells # any cells with no density (sd of zero or before a series starts)
 
-  # a solved series never sets the coefficient on an arrow, so I - B is built from the grid as it stands
-  parts = get_dsem_matrices(dsem_beta, ln_dsem_sd, dsem_model, dsem_cells, x_grid,
-                            need_Vinv = !any_project, # a solved cell makes V singular, so its block is inverted instead
-                            need_V = any_project && dsem_cells$has_cov)
+  # get dsem matrices
+  parts = get_dsem_matrices(dsem_beta = dsem_beta, # path coefficients
+                            ln_dsem_sd = ln_dsem_sd, # log sds
+                            dsem_model = dsem_model, # arrows
+                            dsem_cells = dsem_cells, # arrow indexing
+                            x_grid = x_grid, # series
+                            need_Vinv = !any_dropped, # V is singular if any sd is zero
+                            need_V = any_dropped && dsem_cells$has_cov) # only need V if there are covariances
 
-  # an offset in the first year of each series (via delta 0), propagated through all the paths
+  # add in first year offset (delta0) and propagate through paths
   if(!is.null(delta0)) {
     delta_cell = rep(0, dsem_cells$n_cells)
-    delta_cell[(seq_along(delta0) - 1) * n_grid_yrs + 1] = delta0
+    start_row = if(is.null(dsem_cells$start_row)) 1 else dsem_cells$start_row # the first year of each series
+    delta_cell[(seq_along(delta0) - 1) * n_grid_yrs + start_row] = delta0
     mu_grid = mu_grid + matrix(as.vector(solve(parts$IminusB, delta_cell)), n_grid_yrs, ncol(x_grid))
   }
 
-  # every route hands back the state, whatever the parameters happen to mean, so the objective and the
-  # observation densities downstream read one grid
+  # fill in series with an sd of zero
   solve_mat = get_dsem_solve_mat(parts$IminusB, dsem_cells)
   if(any_project) x_grid = set_dsem_solved_cells(x_grid, mu_grid, solve_mat, dsem_cells)
 
@@ -516,12 +523,21 @@ get_dsem_nLL = function(dsem_beta,
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
-  # the projection is the same one a caller may already have taken, so reuse it when handed over
-  if(is.null(grid)) grid = get_dsem_grid(dsem_beta, ln_dsem_sd, x_grid, mu_grid, dsem_model, dsem_cells, delta0 = delta0)
+  # get grid if not provided
+  if(is.null(grid)) {
+    grid = get_dsem_grid(dsem_beta = dsem_beta, # path coefficients
+                         ln_dsem_sd = ln_dsem_sd, # log sds
+                         x_grid = x_grid, # series
+                         mu_grid = mu_grid, # means
+                         dsem_model = dsem_model, # arrows
+                         dsem_cells = dsem_cells, # arrow indexing
+                         delta0 = delta0) # first year offsets
+  }
+
   obs = dsem_cells$obs_idx # figure out which ones are observed
 
-  # the density is on the cells that keep an innovation, through their precision
-  Q_oo = get_dsem_Q_oo(grid$parts$IminusB, grid$parts, grid$solve_mat, dsem_cells)
+  # get density for cells with process error
+  Q_oo = get_dsem_Q_oo(IminusB = grid$parts$IminusB, parts = grid$parts, solve_mat = grid$solve_mat, dsem_cells = dsem_cells)
   dsem_nLL = -RTMB::dgmrf(as.vector(grid$x_grid)[obs], mu = as.vector(grid$mu_grid)[obs], Q = Q_oo, log = TRUE)
 
   return(dsem_nLL)
@@ -581,19 +597,19 @@ pack_dsem_cov_osa = function(dsem_cov_obs,
                              dsem_cov_family,
                              family = "continuous") {
 
-  # each family whose observations need their own support out of oneStepPredict is packed on its own
+  # figure out which families to pack together
   in_family = switch(family, bernoulli = 2, poisson = 3, tweedie = 7, continuous = c(1, 4, 5, 6), NULL)
 
   if(is.null(in_family)) {
     stop("`family` must be 'continuous', 'bernoulli', 'poisson' or 'tweedie'.")
   }
 
-  use_mat = !is.na(dsem_cov_obs) # the years each covariate is observed in
-  use_mat[,!dsem_cov_family %in% in_family] = FALSE # a covariate of another kind sits in another vector
+  use_mat = !is.na(dsem_cov_obs) # observed years
+  use_mat[,!dsem_cov_family %in% in_family] = FALSE # remove other families
 
-  if(!any(use_mat)) return(NULL) # no covariate of this kind to compute a residual for
+  if(!any(use_mat)) return(NULL) # no covariates in this family
 
-  # column major, so the covariates run in order and each one's observed years ascend
+  # get year and covariate index of each observation
   cell = which(use_mat)
   map = arrayInd(cell, dim(use_mat))
   colnames(map) = c("grid_yr", "cov")
@@ -650,6 +666,6 @@ get_dsem_obs_nLL = function(y,
   if(family == 6) return(-sum(keep * RTMB::dlnorm(y, log(mu), obs_sd, TRUE))) # lognormal
   if(family == 7) return(-sum(keep * RTMB::dtweedie(y, mu, obs_sd, tweedie_p, TRUE))) # tweedie
 
-  return(0) # fixed values have no density
+  return(0) # no density if fixed
 
 } # end function

@@ -1,7 +1,6 @@
 # Stage 1 of 3: model setup
 #
-# Catchability deviations, each year's deviation from a fleet's block catchability, under iid,
-# random walk, ar1 or a dsem. Used by both the fishery and the survey setups.
+# Catchability deviations (iid, random walk, ar1 or dsem) for the fishery and survey setups
 
 #' Catchability deviation arrays a dsem can set from its arrows alone
 #'

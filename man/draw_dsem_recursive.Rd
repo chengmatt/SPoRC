@@ -10,7 +10,8 @@ draw_dsem_recursive(
   mu_grid,
   n_sims,
   n_cond = 0,
-  x_known = NULL
+  x_known = NULL,
+  start_row = NULL
 )
 }
 \arguments{
@@ -26,6 +27,9 @@ draw_dsem_recursive(
 
 \item{x_known}{Values for the known years \code{[n_yrs x n_series]}
 (default = \code{NULL}).}
+
+\item{start_row}{First year of each series, which sits at its mean before then
+(default = \code{NULL}, the first year for every series).}
 }
 \value{
 Array \code{[n_yrs x n_series x n_sims]}.

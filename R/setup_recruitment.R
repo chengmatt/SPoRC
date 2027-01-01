@@ -2866,8 +2866,7 @@ Setup_Mod_Rec <- function(input_list,
             "and its standard error will come back near that value. Consider ln_global_R0_spec = 'fix'.")
   }
 
-  # dsem takes a nonzero code so the deviations still reach recruitment, and the dsem gives them
-  # their density in place of the penalty
+  # dsem uses the iid code so rec devs are turned on, but the density comes from the dsem
   input_list$data$RecDevs_model <- match(if(RecDevs_model == "dsem") "iid" else RecDevs_model, c("iid", "rw", "ar1")) # 1 = iid, 2 = rw, 3 = ar1
   input_list$data$RecDevs_rw_init_sigma <- RecDevs_rw_init_sigma
   if(!Use_init_sex_pen %in% c(0,1)) stop("Use_init_sex_pen must be 0 or 1")

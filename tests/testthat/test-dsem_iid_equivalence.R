@@ -158,19 +158,17 @@ test_that("dusky: iid arrows on a numbers at age state are the native iid penalt
   plain$par$ln_NAA[] <- log(pred) + rnorm(length(plain$par$ln_NAA), 0, 0.2)
   base <- value_of(plain)
 
-  # the state starts in year two, so the grid's year one rows are fixed at the mean and add a known
-  # constant, one dnorm(0, 0, sigma) per series. take it off and the density is the native one
-  year_one <- length(series) * (log(sigmaNAA) + 0.5 * log(2 * pi))
+  # the state starts in year two, so the grid's year one rows are fixed at the mean and have no density
   linked <- suppressMessages(Setup_Mod_DSEM(plain, sd_lines(series, sigmaNAA), dsem_data = NULL, dsem_processes = "NAA"))
   via <- value_of(linked)
-  expect_equal(via$fn - year_one, base$fn, tolerance = 1e-8)
+  expect_equal(via$fn, base$fn, tolerance = 1e-8)
   expect_equal(sum(via$rep$NAA_state_nLL), 0, tolerance = 1e-12)
-  expect_equal(via$rep$dsem_nLL - year_one, sum(base$rep$NAA_state_nLL), tolerance = 1e-8)
+  expect_equal(via$rep$dsem_nLL, sum(base$rep$NAA_state_nLL), tolerance = 1e-8)
 
   declared <- dusky_built_with(biol = utils::modifyList(biol, list(NAA_re = "dsem")))
   declared$par$ln_NAA <- plain$par$ln_NAA
   linked_decl <- suppressMessages(Setup_Mod_DSEM(declared, sd_lines(series, sigmaNAA), dsem_data = NULL))
-  expect_equal(value_of(linked_decl)$fn - year_one, base$fn, tolerance = 1e-8)
+  expect_equal(value_of(linked_decl)$fn, base$fn, tolerance = 1e-8)
 
 })
 

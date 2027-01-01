@@ -1736,8 +1736,7 @@ do_NAAstate_mapping <- function(input_list,
   n_ages <- length(ages)
   n_yrs <- length(years)
 
-  # dsem takes a nonzero code so the state still replaces the deterministic numbers at age, and the
-  # dsem gives it its density in place of the penalty
+  # dsem uses the iid code so the state is turned on, but the density comes from the dsem
   naa_codes <- c(none = 0, iid = 1, `1dar1_a` = 2, `1dar1_y` = 3, `2dar1` = 4, `3dcond` = 5, `3dmarg` = 6, dsem = 1)
   region_codes <- c(iid = 0, us = 1) # also used for season, population and sex
 

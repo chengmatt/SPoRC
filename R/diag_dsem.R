@@ -1,8 +1,6 @@
 # Stage 3 of 3: post fit
 #
-# Diagnostics for a fitted dsem. dsem_estimates() lists its arrows with their estimates, as summary()
-# does for a fit from James Thorson's dsem package, and dsem_total_effect() works out how a change in
-# one series spreads to the others over the following years, as total_effect() does there.
+# Diagnostics for a fitted dsem, similar to summary() and total_effect() in the dsem package
 
 #' Get a table of dsem arrow estimates
 #'
@@ -51,7 +49,7 @@
 #' }
 dsem_estimates <- function(x) {
 
-  # a list of fits, one table each with the name of the fit in front
+  # if a list of models, rbind tables together
   if(is.null(x$env) && is.list(x) && length(x) > 0) {
 
     model_names <- names(x)
@@ -75,7 +73,7 @@ dsem_estimates <- function(x) {
   n_arrows <- nrow(arrows)
   pars <- x$env$parList(par = x$env$last.par.best) # values at the best fit
   arrow_value <- as.numeric(get_dsem_arrow_values(dsem_beta = pars$dsem_beta, ln_dsem_sd = pars$ln_dsem_sd, dsem_model = dsem_model))
-  arrow_value[arrows$mod_idx > 0] <- NA # changes by year, so it has no one value
+  arrow_value[arrows$mod_idx > 0] <- NA # moderated arrows change by year
 
   # Standard Errors ---------------------------------------------------------
   arrow_se <- rep(NA, n_arrows)
@@ -84,16 +82,16 @@ dsem_estimates <- function(x) {
 
     fixed_se <- sqrt(diag(x$sd_rep$cov.fixed))
     fixed_names <- rownames(x$sd_rep$cov.fixed)
-    beta_se <- fixed_se[fixed_names == "dsem_beta"] # one per level of the map
+    beta_se <- fixed_se[fixed_names == "dsem_beta"] # path and covariance se
     ln_sd_se <- fixed_se[fixed_names == "ln_dsem_sd"]
 
-    # map level of each parameter, NA where fixed
+    # get map levels, NA if fixed
     beta_level <- if(is.null(x$env$map$dsem_beta)) seq_along(pars$dsem_beta) else as.integer(x$env$map$dsem_beta)
     ln_sd_level <- if(is.null(x$env$map$ln_dsem_sd)) seq_along(pars$ln_dsem_sd) else as.integer(x$env$map$ln_dsem_sd)
 
     for(i in seq_len(n_arrows)) {
-      if(arrows$par[i] == 0) next # fixed, or named after a series
-      if(arrows$type[i] == "sd") arrow_se[i] <- arrow_value[i] * ln_sd_se[ln_sd_level[arrows$par[i]]] # delta method off the log scale
+      if(arrows$par[i] == 0) next # fixed or moderated
+      if(arrows$type[i] == "sd") arrow_se[i] <- arrow_value[i] * ln_sd_se[ln_sd_level[arrows$par[i]]] # delta method
       else arrow_se[i] <- beta_se[beta_level[arrows$par[i]]]
     } # end i loop
 
@@ -101,7 +99,7 @@ dsem_estimates <- function(x) {
 
   # Output ------------------------------------------------------------------
   z_value <- arrow_value / arrow_se
-  z_value[arrows$type == "sd"] <- NA # an sd is never tested against zero
+  z_value[arrows$type == "sd"] <- NA # no test for sds
   arrow_symbol <- ifelse(arrows$type == "path", "->", "<->")
 
   return(data.frame(arrow = paste(arrows$from, arrow_symbol, arrows$to),
@@ -196,17 +194,17 @@ dsem_total_effect <- function(x,
   # Path Values and Their Covariance ----------------------------------------
   pars <- x$env$parList(par = x$env$last.par.best) # values at the best fit
   n_beta <- length(pars$dsem_beta) # number of path and covariance coefficients
-  if(is.null(sd_rep) && !is.null(x$sd_rep)) sd_rep <- x$sd_rep # the fit's own sdreport, when it has one
+  if(is.null(sd_rep) && !is.null(x$sd_rep)) sd_rep <- x$sd_rep # use sdreport from the fit
   beta_cov <- NULL
 
   if(!is.null(sd_rep)) {
 
-    # coefficients that share a map level share a row of the covariance, and a fixed one has none
+    # get covariance of path coefficients (zero if fixed)
     beta_map <- x$env$map$dsem_beta
     beta_level <- if(is.null(beta_map)) seq_len(n_beta) else as.integer(beta_map)
     beta_rows <- which(rownames(sd_rep$cov.fixed) == "dsem_beta")
     est_beta <- which(!is.na(beta_level))
-    beta_cov <- matrix(0, n_beta, n_beta) # zero for a fixed coefficient
+    beta_cov <- matrix(0, n_beta, n_beta) # container
     beta_cov[est_beta,est_beta] <- sd_rep$cov.fixed[beta_rows[beta_level[est_beta]],beta_rows[beta_level[est_beta]]]
 
   } # end if an sdreport was given
@@ -247,7 +245,7 @@ get_dsem_total_effect <- function(dsem_beta,
   variables <- dsem_model$variables
   n_series <- length(variables)
   n_beta <- length(dsem_beta)
-  path_arrows <- which(arrows$type == "path") # sds and covariances do not move an effect along
+  path_arrows <- which(arrows$type == "path") # only paths have effects
 
   if(any(arrows$mod_idx[path_arrows] > 0)) stop("A path is named after a series, so its coefficient changes by year and there is no single total effect.")
   if(any(arrows$lag[path_arrows] < 0)) stop("An arrow has a negative lag, so its effect would arrive before the change.")
@@ -260,10 +258,10 @@ get_dsem_total_effect <- function(dsem_beta,
 
   for(i in path_arrows) {
     path_mat[arrows$to_idx[i],arrows$from_idx[i],arrows$lag[i] + 1] <- arrow_value[i]
-    if(arrows$par[i] > 0) path_deriv[arrows$to_idx[i],arrows$from_idx[i],arrows$lag[i] + 1,arrows$par[i]] <- 1 # fixed arrows have none
+    if(arrows$par[i] > 0) path_deriv[arrows$to_idx[i],arrows$from_idx[i],arrows$lag[i] + 1,arrows$par[i]] <- 1 # zero if fixed
   } # end i loop
 
-  same_yr_mat <- solve(diag(n_series) - matrix(path_mat[,,1], n_series, n_series)) # spreads a change among series within a year
+  same_yr_mat <- solve(diag(n_series) - matrix(path_mat[,,1], n_series, n_series)) # same-year effects
 
   # Step Through the Lags ---------------------------------------------------
   total_effect <- array(0, dim = c(n_lags, n_series, n_series)) # [lag + 1, to, from]
@@ -273,17 +271,17 @@ get_dsem_total_effect <- function(dsem_beta,
   for(l in seq_len(n_lags)) {
 
     unit_added <- if(l == 1 || type == "press") diag(n_series) else matrix(0, n_series, n_series)
-    from_earlier <- matrix(0, n_series, n_series) # what arrives from earlier years
+    from_earlier <- matrix(0, n_series, n_series) # effects from earlier years
 
     for(k in seq_len(min(l, max_lag + 1))) {
       path_k <- matrix(path_mat[,,k], n_series, n_series) # paths at a lag of k - 1
       if(k > 1) from_earlier <- from_earlier + path_k %*% matrix(total_effect[l - k + 1,,], n_series, n_series)
-      if(k == l || type == "press") direct_effect[l,,] <- direct_effect[l,,] + path_k # paths that reach a year with a unit added
+      if(k == l || type == "press") direct_effect[l,,] <- direct_effect[l,,] + path_k # direct effects
     } # end k loop
 
     total_effect[l,,] <- same_yr_mat %*% (unit_added + from_earlier)
 
-    # derivative of the line above by each coefficient
+    # get derivatives for delta method
     if(!is.null(beta_cov)) {
       for(b in seq_len(n_beta)) {
         deriv_b <- matrix(0, n_series, n_series)

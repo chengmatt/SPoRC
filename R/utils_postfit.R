@@ -263,7 +263,8 @@ get_optim_param_list <- function(parameters, mapping, sd_rep, random) {
 get_model_rep_from_mcmc <- function(rtmb_obj, mcmc_obj, what, n_cores) {
 
   # discard warmup samples
-  mcmc_obj$samples <- mcmc_obj$samples[-c(1:mcmc_obj$warmup),,]
+  keep_iter <- setdiff(seq_len(dim(mcmc_obj$samples)[1]), seq_len(mcmc_obj$warmup))
+  mcmc_obj$samples <- mcmc_obj$samples[keep_iter,,]
 
   # define dimensions
   n_iter <- dim(mcmc_obj$samples)[1]

@@ -4,17 +4,21 @@
 \alias{get_dsem_cells}
 \title{Get the grid cells each dsem arrow lands on}
 \usage{
-get_dsem_cells(dsem_model, n_grid_yrs)
+get_dsem_cells(dsem_model, n_grid_yrs, start_row = NULL)
 }
 \arguments{
 \item{dsem_model}{Output of \code{\link{read_dsem_arrows}}.}
 
 \item{n_grid_yrs}{Number of years in the grid.}
+
+\item{start_row}{First grid row of each series (default = \code{NULL}, the first year for
+every series).}
 }
 \value{
 A list with:
   \describe{
     \item{\code{n_cells}, \code{n_grid_yrs}}{Grid size}
+    \item{\code{start_row}}{First grid row of each series}
     \item{\code{IminusB}, \code{Gamma}}{For each matrix, a numbered sparse template
       (\code{m}), the entry filling each stored value (\code{slot_entry}), the arrow
       behind each entry (\code{entry_arrow}, \code{0} for the diagonal of \eqn{I - B}),
@@ -26,7 +30,7 @@ A list with:
       comes from is set before what it points to}
     \item{\code{project_k}, \code{obs_idx}, \code{unobs_idx}}{Cells of the series with an
       sd of zero, and the split of cells into those that keep their innovation and those
-      that are solved}
+      that are solved. Cells before a series starts are in neither}
     \item{\code{solve_uu_identity}, \code{solve_has_ou}}{Whether no path runs between two
       solved cells, and whether any path runs from a solved cell into one that keeps its
       innovation, read by \code{\link{get_dsem_solve_mat}} and
@@ -38,6 +42,7 @@ A list with:
 Helper function that places each arrow in \eqn{I - B} and \eqn{\Gamma}. Cells of the year
 by series grid are numbered series by series, with years within a series, and a path from
 series \code{j} to series \code{k} at lag \code{L} fills row \code{(t, k)} and column
-\code{(t - L, j)} of \eqn{B} for every year \code{t > L}.
+\code{(t - L, j)} of \eqn{B} for every year \code{t > L}. Cells before a series starts
+sit at their mean, with no path through them and no density of their own.
 }
 \keyword{internal}

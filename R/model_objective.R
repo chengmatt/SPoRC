@@ -1118,7 +1118,7 @@ SPoRC_rtmb = function(pars, data) {
     # the marginal variance of each recruitment cell (dsem does not allow bias ramp)
     dsem_margvar_grid = matrix(0, n_dsem_yrs, ncol(dsem_x_grid))
     rec_links = which(dsem_link_par == "ln_RecDevs")
-    rec_margvar_on = dsem_rec_margvar_on(length(rec_links) > 0, RecDevs_model) # one definition and one name, shared with the operating model
+    rec_margvar_on = dsem_rec_margvar_on(length(rec_links) > 0, RecDevs_model) # whether to use marginal variance for rec
     rec_corr_on = dsem_rec_correction_on(length(rec_links) > 0, RecDevs_model, bias_correct_pe)
     # figure out marginal varaince of series
     if(rec_margvar_on) {
@@ -1140,13 +1140,13 @@ SPoRC_rtmb = function(pars, data) {
       # get marginal variance
       init_margvar_grid = get_dsem_margvar(dsem_beta, ln_dsem_sd, init_mu_grid, dsem_model, dsem_cells, as.vector(dsem_x_known))
       init_sigmaR_dsem = array(0, dim = c(n_pop, n_regions))
-      init_sigmaR_dsem_use = array(0, dim = c(n_pop, n_regions)) # data, so the penalty branches on the link and not on a value
+      init_sigmaR_dsem_use = array(0, dim = c(n_pop, n_regions)) # whether or not to use dsem's init sigmaR
 
       for(s in rec_links) {
-        if(!is.null(dsem_link_settles) && dsem_link_settles[s] == 0) next # no settled variance, so ln_sigmaR stands
+        if(!is.null(dsem_link_settles) && dsem_link_settles[s] == 0) next # use ln_sigmaR if no stationary variance
         p_rec = dsem_link_idx[[s]][1] # get idnexing
         r_rec = dsem_link_idx[[s]][2] # get idnexing
-        # the last fitted year the link covers, which is as close to the series' settled variance as the fit gets
+        # use last fitted year (closest to stationary variance)
         last_fit_row = max(dsem_link_row[[s]][dsem_link_row[[s]] <= n_yrs])
         init_sigmaR_dsem[p_rec,r_rec] = sqrt(init_margvar_grid[last_fit_row,dsem_link_col[s]])
         init_sigmaR_dsem_use[p_rec,r_rec] = 1 # whether or not to use dsem's init sigmaR
@@ -1159,9 +1159,9 @@ SPoRC_rtmb = function(pars, data) {
     if(any(dsem_model$project_k)) {
       dsem_solved = get_dsem_grid(dsem_beta, ln_dsem_sd, dsem_x_grid, dsem_mu_grid, dsem_model, dsem_cells,
                                   delta0 = if(is.null(dsem_delta0_use) || dsem_delta0_use == 0) NULL else dsem_delta0)
-      dsem_x_grid = dsem_solved$x_grid # the same projection the density takes, so both read one grid
+      dsem_x_grid = dsem_solved$x_grid # update grid with solved series
       for(s in seq_along(dsem_link_par)) {
-        if(!dsem_model$project_k[dsem_link_col[s]]) next # only a solved series is worked out rather than estimated
+        if(!dsem_model$project_k[dsem_link_col[s]]) next # skip if estimated
         dsem_project_value = dsem_x_grid[dsem_link_row[[s]], dsem_link_col[s]]
         if(dsem_link_par[s] == "ln_fish_q_devs") ln_fish_q_devs[dsem_link_cell[[s]]] = dsem_project_value
         if(dsem_link_par[s] == "ln_srv_q_devs") ln_srv_q_devs[dsem_link_cell[[s]]] = dsem_project_value
@@ -1218,17 +1218,17 @@ SPoRC_rtmb = function(pars, data) {
 
     for(k in seq_along(dsem_cov_var_idx)) {
 
-      if(dsem_cov_family[k] == 0) next # a fixed covariate is the grid cell itself
-      obs_yrs = which(!is.na(dsem_cov_obs[,k])) # the years this covariate is observed in
+      if(dsem_cov_family[k] == 0) next # no density if fixed
+      obs_yrs = which(!is.na(dsem_cov_obs[,k])) # observed years
       # a list from before links has each family's default
       cov_link = if(is.null(dsem_cov_link)) dsem_default_link(dsem_cov_family[k]) else dsem_cov_link[k]
-      cov_tweedie_p = if(dsem_cov_family[k] == 7) 1 + 1 / (1 + exp(-logit_dsem_tweedie_p[k])) else 1.5 # power in (1, 2), read for the tweedie only
+      cov_tweedie_p = if(dsem_cov_family[k] == 7) 1 + 1 / (1 + exp(-logit_dsem_tweedie_p[k])) else 1.5 # power between 1 and 2 (tweedie only)
 
       # osa book keeping stuff
       cov_pack = switch(as.character(dsem_cov_family[k]), "2" = dsem_cov_bern, "3" = dsem_cov_pois, "7" = dsem_cov_tw, dsem_cov_cont)
-      take = if(is.null(cov_pack)) NULL else which(cov_pack$map[,"cov"] == k) # where this covariate sits in that vector
-      cov_obs = if(is.null(take)) dsem_cov_obs[obs_yrs,k] else cov_pack$obs[take] # its observations in those years
-      cov_keep = if(is.null(take)) 1 else cov_pack$keep[take] # and which of them the peel has reached
+      take = if(is.null(cov_pack)) NULL else which(cov_pack$map[,"cov"] == k) # where this covariate sits in the osa vector
+      cov_obs = if(is.null(take)) dsem_cov_obs[obs_yrs,k] else cov_pack$obs[take] # get observations
+      cov_keep = if(is.null(take)) 1 else cov_pack$keep[take] # get osa keep
 
       dsem_obs_nLL = dsem_obs_nLL + get_dsem_obs_nLL(y = cov_obs,
                                                      x = dsem_x_grid[obs_yrs,dsem_cov_var_idx[k]],

@@ -1755,7 +1755,7 @@ simulation_self_test <- function(
   }
 
   # Setup DSEM --------------------------------------------------------------
-  # conditional keeps the dsem's states at the fit; joint draws them fresh from each replicate's own arrows
+  # conditional uses dsem states from the fit, joint draws new ones from each replicate's arrows
   if(!is.null(data$dsem_model)) {
     sim_list <- Setup_Sim_DSEM(sim_list, data, optim_parameters_list, rep = rep, condition_on_fit = sim_type == "conditional",
                                pars_by_sim = if(sim_type == "joint") views$pars else NULL,

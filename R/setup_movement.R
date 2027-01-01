@@ -782,7 +782,7 @@ Setup_Mod_Movement <- function(input_list,
   describe <- function(value) if(is.list(value)) paste0(length(value), " blocks") else value
   collect_message("Movement deviations vary over years: ", move_year_re, ", ages: ", move_age_re, ", populations: ", describe(move_pop_re), ", seasons: ", describe(move_seas_re), ", sexes: ", describe(move_sex_re), "; process error: ", describe(move_pe_spec))
 
-  # the dsem supplies the deviations' density, so the movement process error parameters are read by nothing
+  # density comes from the dsem, so movement process error parameters aren't used
   if(move_dsem) {
     input_list$data$dsem_declared <- union(input_list$data$dsem_declared, "move")
     collect_message("move_year_re = 'dsem': the movement deviations' density comes from Setup_Mod_DSEM, and move_pe_pars stay at their start.")
